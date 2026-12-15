@@ -145,7 +145,7 @@ let s = null, offset = 0;
 // 14/12: the same page online for the crew (https://…/donut-watch/#<secret>): it listens to the bot's news in Firebase
 // instead of asking this PC. The secret after # is the page's name; without it there is nothing to show.
 const ONLINE = location.protocol === 'https:';
-let lastGot = 0, bestOffset = -Infinity;
+let lastGot = 0, bestOffset = null;
 async function goOnline() {
   const id = location.hash.slice(1);
   if (!id) { $('headline').textContent = 'This link is missing its secret part'; $('todo').textContent = 'Ask Leo for the whole link.'; return; }
@@ -157,10 +157,11 @@ async function goOnline() {
   onSnapshot(doc(db, 'donutwatch', id), snap => {
     if (!snap.exists()) { s = null; return; }
     const st = JSON.parse(snap.data().json);
-    // the bot's clock vs this device's: the news that came fastest says it best (a late one looks "behind")
+    // the bot's clock vs this device's. Only fresh news can tell (the first one on opening can be a minute old):
+    // within 10 s = fresh, and the fastest says it best. Until then 0 (phones and PCs keep internet time).
     const o = st.now - Date.now() / 1000;
-    bestOffset = (o > bestOffset || o < bestOffset - 20) ? o : bestOffset;
-    offset = bestOffset; lastGot = Date.now(); s = st;
+    if (Math.abs(o) < 10 && (bestOffset === null || o > bestOffset)) bestOffset = o;
+    offset = bestOffset || 0; lastGot = Date.now(); s = st;
   }, e => { s = null; $('todo').textContent = "Can't reach Donut Watch online: " + e.code; });
 }
 async function pull() {
