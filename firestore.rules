@@ -6,5 +6,7 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // Donut Watch (14/12): there is also a /donutwatch/{page} block in the console. Its page name is secret, so it
+    // lives only in drdonut-bot/online_rules.txt (not here, this repo is public). Paste THAT file, not this one.
   }
 }
