@@ -197,7 +197,10 @@ function draw() {
     $('headline').textContent = s.test ? 'TEST: the page is online and working' : 'Donut Watch is off';
     big.textContent = s.test ? '✓' : '·'; $('bigsub').textContent = '';
     $('todo').textContent = s.test ? 'This was a test from Leo. Nothing to do.' : 'His stream is over. It turns on by itself when he goes live.';
-    $('barwrap').style.display = 'none'; return;
+    $('barwrap').style.display = 'none';
+    $('roundcard').innerHTML = s.test ? 'Test only: nothing real here.' : 'Not watching: he is not live.';   // no leftovers from before
+    $('events').innerHTML = '<li><span class="x" style="color:var(--dim)">nothing yet</span></li>';
+    $('teamcard').innerHTML = '<h3>The team on Discord</h3>Nothing sent: he is not live.'; return;
   }
   if (!s) {
     hero.className = 'off'; $('pill').className = ''; $('pill').textContent = 'NOT CONNECTED';
