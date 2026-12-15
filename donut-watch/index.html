@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Donut Watch</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg:#0f1216; --fg:#eef0f3; --dim:#8d949e; --card:#191e25; --line:#2a313b;
+          --blue:#3b82f6; --yellow:#f5c518; --green:#22c55e; --red:#dc2626; --orange:#f97316; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.4 system-ui, sans-serif; padding:16px; }
+  main { max-width:560px; margin:0 auto; }
+  body.replay main { max-width:1280px; display:grid; grid-template-columns:minmax(0,1.55fr) minmax(340px,1fr); gap:20px; align-items:start; }
+  #side { min-width:0; }
+
+  /* top line */
+  #top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; }
+  #pill { font-weight:800; letter-spacing:.04em; font-size:.85rem; padding:6px 12px; border-radius:999px; background:#2a313b; color:var(--dim); }
+  #pill.round { background:#1e3a8a; color:#dbeafe; } #pill.wrap { background:#5c4a06; color:#fff3c4; }
+  #pill.typed { background:var(--red); color:#fff; } #pill.took { background:#14532d; color:#dcfce7; }
+  #clock { color:var(--dim); font-variant-numeric:tabular-nums; font-size:.9rem; }
+
+  /* the big box */
+  #hero { background:var(--card); border-radius:18px; padding:22px 20px 18px; text-align:center; transition:background .15s; }
+  #headline { font-size:1.35rem; font-weight:700; min-height:1.5em; }
+  #big { font-size:6.5rem; font-weight:800; line-height:1.05; margin:.12em 0 .05em; font-variant-numeric:tabular-nums; }
+  #bigsub { color:var(--dim); font-size:.9rem; min-height:1.2em; margin-bottom:8px; }
+  #todo { font-size:1.1rem; min-height:1.5em; }
+  #hero.wrap { background:#3a2f05; } #hero.wrap #big { color:var(--yellow); }
+  #hero.now { background:#0f4d2a; } #hero.now #big { color:#86efac; }
+  #hero.typed { background:#7f1414; } #hero.typed #big { font-size:4.6rem; color:#fff; }
+  #hero.took { background:#123d26; } #hero.took #big { color:var(--green); }
+  #hero.window #big { color:#93c5fd; } #hero.late #big { color:var(--orange); }
+  #hero.off #big { color:#3a424d; }
+  #pill.burst { background:#7c3aed; color:#fff; }
+  #hero.burst { background:#5b21b6; box-shadow:0 0 0 4px #c4b5fd; } #hero.wave { background:#2e1a5e; box-shadow:0 0 0 2px #7c3aed; }
+  #hero.burst #big, #hero.wave #big { font-size:4.6rem; color:#fff; } #hero.wave #big { font-size:3.6rem; color:#ddd6fe; }
+  #hero.burst #bigsub, #hero.wave #bigsub { color:#ddd6fe; }
+  #cmd { display:none; margin:10px auto 12px; padding:10px 14px; border-radius:10px; background:#0f1216; color:#fff;
+         font:700 1.4rem ui-monospace, Consolas, monospace; width:fit-content; max-width:100%; }
+  #hero.burst #cmd, #hero.wave #cmd { display:block; }
+  .k-burst .dot { background:#a78bfa!important; }
+
+  /* the time bar */
+  #barwrap { margin:16px 4px 2px; display:none; }
+  #bar { position:relative; height:16px; background:#252c35; border-radius:8px; }
+  #win { position:absolute; top:0; bottom:0; background:#1d4ed8; opacity:.55; border-radius:8px; }
+  #hero.wrap #win, #hero.now #win { background:var(--yellow); }
+  #mid { position:absolute; top:-3px; bottom:-3px; width:2px; background:#bfdbfe; }
+  #nowmark { position:absolute; top:-6px; bottom:-6px; width:4px; margin-left:-2px; background:#fff; border-radius:2px; box-shadow:0 0 6px #fff8; }
+  #barlabels { display:flex; justify-content:space-between; color:var(--dim); font-size:.8rem; margin-top:6px; font-variant-numeric:tabular-nums; }
+
+  .card { background:var(--card); border-radius:14px; padding:12px 16px; margin-top:14px; color:var(--dim); }
+  .card b { color:var(--fg); }
+  .card h3 { margin:0 0 6px; font-size:.8rem; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); }
+  #events { list-style:none; margin:0; padding:0; font-variant-numeric:tabular-nums; }
+  #events li { padding:3px 0; display:flex; gap:10px; align-items:baseline; }
+  #events li .t { color:var(--dim); min-width:5.2em; } #events li .x { color:var(--fg); }
+  #events li .dot { width:9px; height:9px; border-radius:50%; flex:none; align-self:center; background:#555; }
+  .k-enter .dot { background:var(--green)!important; } .k-pay .dot, .k-rating .dot { background:var(--yellow)!important; }
+  .k-typed .dot { background:var(--red)!important; } .k-round .dot { background:var(--blue)!important; }
+  #events li.new .x { font-weight:700; }
+  #ask { display:none; background:#3d3410; color:#f6e7a8; border-radius:12px; padding:12px 16px; margin-bottom:14px; }
+  #ask b { color:#fff; }
+
+  #soundrow { display:flex; gap:10px; margin-top:14px; }
+  button { padding:12px 16px; font:600 1rem system-ui, sans-serif; border:0; border-radius:10px; background:#2a313b; color:var(--fg); cursor:pointer; }
+  #sound { flex:1; } #sound.on { background:#1f5136; }
+  #legend { font-size:.88rem; margin-top:8px; }
+  #legend div { padding:2px 0; }
+
+  details { margin-top:14px; } summary { cursor:pointer; color:var(--dim); }
+  #ways { width:100%; border-collapse:collapse; margin:6px 0 10px; font-variant-numeric:tabular-nums; }
+  #ways td { padding:4px 0; border-top:1px solid var(--line); vertical-align:top; }
+  #ways td.n { text-align:right; color:var(--fg); font-weight:700; white-space:nowrap; padding-left:12px; }
+  #ways tr.used td.n { color:var(--green); }
+  #ways .sub { display:block; font-size:.85em; }
+  small.foot { display:block; margin-top:14px; color:var(--dim); text-align:center; }
+
+  /* replay */
+  #replay { display:none; }
+  body.replay #replay { display:block; position:sticky; top:16px; }
+  #replay video { width:100%; border-radius:14px; background:#000; display:block; }
+  #replay .cap { color:var(--dim); font-size:.9rem; margin-top:8px; display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  #replay button { padding:6px 10px; font-size:.85rem; }
+  @media (max-width:900px) { body.replay main { display:block; } body.replay #replay { position:static; margin-bottom:16px; } }
+</style>
+</head>
+<body>
+<main>
+  <section id="replay">
+    <video id="vid" muted playsinline preload="auto"></video>
+    <div class="cap"><span id="repcap">Replay</span><button id="voice">🔈 Hear him</button></div>
+  </section>
+  <section id="side">
+    <div id="ask"></div>
+    <div id="top"><span id="pill">CONNECTING…</span><span id="clock"></span></div>
+    <div id="hero" class="off">
+      <div id="headline">Connecting…</div>
+      <div id="big">·</div>
+      <div id="bigsub"></div>
+      <div id="cmd"></div>
+      <div id="todo"></div>
+      <div id="barwrap">
+        <div id="bar"><div id="win"></div><div id="mid"></div><div id="nowmark"></div></div>
+        <div id="barlabels"><span id="bl0"></span><span id="bl1"></span><span id="bl2"></span></div>
+      </div>
+    </div>
+
+    <div class="card" id="roundcard"></div>
+    <div class="card"><h3>What happened (his time)</h3><ol id="events"></ol></div>
+    <div class="card" id="teamcard"></div>
+
+    <div id="soundrow"><button id="sound">🔇 Turn sound on</button><button id="test" title="play every sound once">▶ Hear the sounds</button></div>
+    <div class="card" id="legend">
+      <div>♪♪ two tones up: a TP round started</div>
+      <div>♪♪♪ three quick tones: he paid someone, wrapping up → ticks 3, 2, 1 → long beep = NOW</div>
+      <div>♪ soft chime: he's in his usual time for the next TP</div>
+      <div>♪♪♪♪♪ alarm going up, twice: BURST, he's taking TPs one after another: send now, keep sending</div>
+      <div>beep-beep-beep: /tpaccept is typed: send now</div>
+      <div>low tone: he took a TP</div>
+    </div>
+
+    <details>
+      <summary>Details: delay, eyes, how good the guesses are</summary>
+      <div class="card">
+        Delay used: <b id="delay">–</b> · Eyes: <b id="lag">–</b> of video waiting (0 = keeping up), his typing checked 60×/s
+        <table id="ways">
+          <tr id="w-box"><td>Chat box<span class="sub" id="box-sub">his stream chat vs Twitch chat</span></td><td class="n" id="box">–</td></tr>
+          <tr id="w-death"><td>His deaths<span class="sub" id="death-sub">your game vs his hearts on stream</span></td><td class="n" id="death">–</td></tr>
+          <tr id="w-buy"><td>His buys, kills…<span class="sub" id="buy-sub">your game vs his screen</span></td><td class="n" id="buy">–</td></tr>
+        </table>
+        Pay countdowns: <b id="acc-pay">none yet</b><br>
+        Visit windows: <b id="acc-visit">none yet</b><br>
+        Learned: usual visit <b id="learn-visit">–</b> · paid → next TP <b id="learn-pay">–</b>
+      </div>
+    </details>
+    <small class="foot">It only tells you; you send the request yourself.</small>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let s = null, offset = 0;
+// 14/12: the same page online for the crew (https://…/donut-watch/#<secret>): it listens to the bot's news in Firebase
+// instead of asking this PC. The secret after # is the page's name; without it there is nothing to show.
+const ONLINE = location.protocol === 'https:';
+let lastGot = 0, bestOffset = -Infinity;
+async function goOnline() {
+  const id = location.hash.slice(1);
+  if (!id) { $('headline').textContent = 'This link is missing its secret part'; $('todo').textContent = 'Ask Leo for the whole link.'; return; }
+  const v = 'https://www.gstatic.com/firebasejs/11.10.0/';
+  const { initializeApp } = await import(v + 'firebase-app.js');
+  const { getFirestore, doc, onSnapshot } = await import(v + 'firebase-firestore.js');
+  const db = getFirestore(initializeApp({ apiKey: 'AIzaSyAek8dfjfLaK_yOhh6EVMY3vPaLk7JvAzY',
+    authDomain: 'skill-trainers.firebaseapp.com', projectId: 'skill-trainers' }));
+  onSnapshot(doc(db, 'donutwatch', id), snap => {
+    if (!snap.exists()) { s = null; return; }
+    const st = JSON.parse(snap.data().json);
+    // the bot's clock vs this device's: the news that came fastest says it best (a late one looks "behind")
+    const o = st.now - Date.now() / 1000;
+    bestOffset = (o > bestOffset || o < bestOffset - 20) ? o : bestOffset;
+    offset = bestOffset; lastGot = Date.now(); s = st;
+  }, e => { s = null; $('todo').textContent = "Can't reach Donut Watch online: " + e.code; });
+}
+async function pull() {
+  try {
+    const r = await fetch('/state', {cache: 'no-store'});
+    s = await r.json();
+    offset = s.now - Date.now() / 1000;
+  } catch (e) { s = null; }
+}
+const nowT = () => Date.now() / 1000 + offset;            // his time = the clock (the bot subtracts the delay)
+const clock = t => new Date(t * 1000).toLocaleTimeString('en-GB');
+const mmss = sec => { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+const span = (a, b) => mmss(a) + '–' + mmss(b);
+
+// ---- which moment are we in? ----
+function phase(now) {
+  if (!s) return 'none';
+  if (s.burst) return s.typed_at || now - s.last_enter < s.burst.wave_s ? 'burst' : 'wave';   // stays calm: no flicker per TP
+  if (s.typed_at && now - s.typed_at < 30) return 'typed';
+  if (s.last_enter && now - s.last_enter < (s.delay || 3) + 5) return 'took';   // ~5 s after the bot saw it
+  if (!s.round) return 'off';
+  if (s.kind === 'pay') return now < s.guess - 0.5 ? 'wrap' : (now < s.guess + 4 ? 'now' : 'wrapslow');
+  if (now < s.lo) return 'visit';
+  if (now <= s.hi) return 'window';
+  return 'late';
+}
+
+function draw() {
+  const now = nowT(), p = phase(now), hero = $('hero'), big = $('big');
+  if (ONLINE && s && Date.now() - lastGot > 150000) s = null;    // no news for 2.5 min (one comes every minute)
+  $('clock').textContent = s ? clock(now) : '';
+  if (s && (s.offline || s.test)) {
+    hero.className = s.test ? 'took' : 'off'; $('pill').className = ''; $('pill').textContent = s.test ? 'TEST' : 'OFF';
+    $('headline').textContent = s.test ? 'TEST: the page is online and working' : 'Donut Watch is off';
+    big.textContent = s.test ? '✓' : '·'; $('bigsub').textContent = '';
+    $('todo').textContent = s.test ? 'This was a test from Leo. Nothing to do.' : 'His stream is over. It turns on by itself when he goes live.';
+    $('barwrap').style.display = 'none'; return;
+  }
+  if (!s) {
+    hero.className = 'off'; $('pill').className = ''; $('pill').textContent = 'NOT CONNECTED';
+    $('headline').textContent = 'Not connected'; big.textContent = '·'; $('bigsub').textContent = '';
+    $('todo').textContent = 'Is the TP watch running?'; $('barwrap').style.display = 'none'; return;
+  }
+  const taken = s.round_taken || 0, since = s.last_enter ? now - s.last_enter : null;
+  const usual = `${span(s.visit_lo, s.visit_hi)} after the last one`;
+  let pill = ['round', `TP ROUND · ${taken} taken`], head = '', bigT = '', sub = '', todo = '', bar = null;
+  hero.className = p === 'wrapslow' ? 'wrap' : p;
+  if (p === 'off') {
+    pill = ['', 'NOT TAKING TPs'];
+    head = "He isn't taking TPs right now"; bigT = '·';
+    todo = 'Nothing to do. Two tones = a TP round started.';
+  } else if (p === 'burst' || p === 'wave') {
+    const n = s.burst.taken;
+    pill = ['burst', `BURST · ${n} taken`];
+    $('cmd').textContent = s.burst_send;
+    if (p === 'burst') {
+      head = "BURST: he's taking TPs one after another"; bigT = 'SEND NOW';
+      sub = `last one ${Math.floor(Math.max(0, since))} s ago`; todo = 'Send it, and keep sending.';
+    } else {
+      head = 'BURST: short break'; bigT = 'STAY READY';
+      sub = `last TP ${mmss(since)} ago`; todo = 'Bursts come in waves. Keep a request waiting, so you are there when he starts again.';
+    }
+  } else if (p === 'typed') {
+    pill = ['typed', '/TPACCEPT TYPED'];
+    head = '/tpaccept is TYPED'; bigT = 'SEND NOW';
+    todo = `He hasn't pressed enter yet · typed ${Math.max(0, now - s.typed_at).toFixed(0)} s ago`;
+  } else if (p === 'took') {
+    pill = ['took', `TP ROUND · ${taken} taken`];
+    head = 'He took a TP'; bigT = '✓';
+    todo = `Too late for this one. Next usually ${usual}.`;
+  } else if (p === 'wrap' || p === 'now' || p === 'wrapslow') {
+    pill = ['wrap', 'WRAPPING UP'];
+    head = s.why === 'he just rated a base' ? 'He rated the base: wrapping up' : 'He just paid someone: wrapping up';
+    const left = s.guess - now;
+    if (p === 'wrap') { bigT = Math.ceil(left); sub = 'seconds, about'; todo = `Get ready: next TP in about ${Math.ceil(left)} s.`; }
+    else if (p === 'now') { bigT = 'NOW'; todo = 'Send your request now.'; }
+    else { bigT = 'any sec'; todo = "He's a little slower than usual. Keep your request ready."; }
+    bar = {from: s.guess - s.pay_gap, to: s.guess + 15, lo: s.lo, hi: s.hi, mid: s.guess, now,
+           labels: ['paid', 'usual: ' + s.pay_gap.toFixed(0) + ' s', '+15 s']};
+  } else {
+    head = p === 'visit' ? "He's with someone" : p === 'window' ? 'Any moment now' : 'Taking longer than usual';
+    bigT = mmss(since); sub = 'since his last TP';
+    todo = p === 'visit' ? `Next TP usually ${usual}. No rush yet.`
+         : p === 'window' ? "He's in his usual time for the next TP. Keep your request ready."
+         : 'Keep your request ready. The round ends if no TP for 8 min.';
+    const last = s.last_enter;
+    bar = {from: last, to: last + Math.max(s.visit_hi * 1.12, since + 15), lo: s.lo, hi: s.hi, mid: s.guess, now,
+           labels: ['last TP', 'usual ' + span(s.visit_lo, s.visit_hi), mmss(Math.max(s.visit_hi * 1.12, since + 15))]};
+  }
+  $('pill').className = pill[0]; $('pill').textContent = pill[1];
+  $('headline').textContent = head; big.textContent = bigT; $('bigsub').textContent = sub; $('todo').textContent = todo;
+  drawBar(bar);
+  drawCards(now);
+}
+
+function drawBar(b) {
+  if (!b) { $('barwrap').style.display = 'none'; return; }
+  $('barwrap').style.display = 'block';
+  const W = b.to - b.from, at = t => Math.min(100, Math.max(0, (t - b.from) / W * 100)) + '%';
+  $('win').style.left = at(b.lo); $('win').style.width = `calc(${at(b.hi)} - ${at(b.lo)})`;
+  $('mid').style.left = at(b.mid); $('nowmark').style.left = at(b.now);
+  [$('bl0').textContent, $('bl1').textContent, $('bl2').textContent] = b.labels;
+}
+
+function drawCards(now) {
+  // this round
+  const rc = $('roundcard');
+  if (s.round) rc.innerHTML = `This round: <b>${s.round_taken}</b> TP${s.round_taken === 1 ? '' : 's'} taken · started <b>${clock(s.round_start)}</b>` +
+    (s.last_enter ? ` · last TP <b>${mmss(now - s.last_enter)}</b> ago` : '');
+  else rc.innerHTML = s.last_enter ? `No TP round now · his last TP was at <b>${clock(s.last_enter)}</b>` : 'No TPs seen yet this stream.';
+  // what happened, newest first
+  const ev = (s.events || []).slice(-8).reverse();
+  $('events').innerHTML = ev.length ? ev.map(([t, k, x]) =>
+    `<li class="k-${k}${now - t < 8 ? ' new' : ''}"><span class="dot"></span><span class="t">${clock(t)}</span><span class="x">${x}</span></li>`).join('')
+    : '<li><span class="x" style="color:var(--dim)">nothing yet</span></li>';
+  // what the team got
+  const said = s.said || [];
+  $('teamcard').innerHTML = '<h3>The team on Discord</h3>' + (said.length
+    ? said.slice(-3).reverse().map(([t, x]) => `<div><span style="font-variant-numeric:tabular-nums">${clock(t)}</span> · <b>${x}</b></div>`).join('')
+    : 'Nothing sent yet this stream. They get a ping when a TP round starts.');
+  // details
+  $('delay').textContent = s.delay == null ? 'measuring…' : s.delay.toFixed(1) + ' s';
+  $('lag').textContent = s.eyes_lag == null ? '–' : s.eyes_lag.toFixed(2) + ' s';
+  const acc = k => { const e = (s.last_errors || {})[k] || [], t = (s.typical_error || {})[k];
+    return e.length ? `typical miss ${t} s (last: ${e.slice(-5).map(x => (x > 0 ? '+' : '') + x + 's').join(', ')})` : 'none yet'; };
+  $('acc-pay').textContent = acc('pay'); $('acc-visit').textContent = acc('visit');
+  $('learn-visit').textContent = `${span(s.visit_lo, s.visit_hi)} (from ${s.visits_known})`;
+  $('learn-pay').textContent = `${s.pay_gap} s (from ${s.pay_known})`;
+  askAndWays();
+}
+
+// ---- the delay ways + the buy check (live only) ----
+function askAndWays() {
+  const ask = $('ask'), f = s.follow;
+  const ago = sec => sec < 90 ? sec + ' s ago' : Math.round(sec / 60) + ' min ago';
+  $('box').textContent = s.chatbox_delay == null ? 'measuring…' : s.chatbox_delay.toFixed(1) + ' s';
+  $('box-sub').textContent = 'his stream chat vs Twitch chat' + (s.chatbox_n ? ` · ${s.chatbox_n} messages, last ${s.chatbox_last} s` : '');
+  $('w-box').className = s.using === 'chat box' ? 'used' : '';
+  $('ways').style.display = f ? '' : 'none';
+  if (!f) { ask.style.display = 'none'; return; }
+  const way = (key, what, none) => {
+    const k = f[key], id = key === 'deaths' ? 'death' : 'buy';
+    $(id).textContent = k.delay == null ? none : k.delay.toFixed(1) + ' s';
+    $(id + '-sub').textContent = what + (k.n ? ` · ${k.n} matched, last ${k.last} s (${ago(k.last_ago)})` : '');
+  };
+  way('deaths', 'your game vs his hearts on stream', 'no death yet');
+  way('buys', 'your game vs his screen', 'not seen on his stream');
+  $('w-death').className = $('w-buy').className = s.using === 'deaths/buys' ? 'used' : '';
+  let msg = '';
+  if (f.minecraft === false) msg = '<b>Open Minecraft on Donut SMP and follow DrDonutt</b> so I can check the delay with his buys.';
+  else if (!f.log_found) msg = "<b>I can't find your Minecraft log.</b> Tell Pogo which launcher you use.";
+  else if (f.last_his_ago == null) msg = "<b>I can't see DrDonutt's messages in your game yet.</b> Is following him on? Turn it on in game (follow DrDonutt).";
+  else if (f.last_his_ago > 600) msg = "<b>No DrDonutt messages in your game for " + Math.round(f.last_his_ago / 60) +
+    " min.</b> Is following him still on? (Or he just hasn't bought anything.)";
+  ask.innerHTML = msg; ask.style.display = msg ? 'block' : 'none';
+}
+
+// ---- sounds (browsers only allow sound after a click) ----
+// Each sound means one real thing. Countdown ticks only for the pay countdown (the visit window is too wide for ticks).
+let ctx = null, booked = [], bookedFor = null;
+function tone(at, freq, len, vol, type = 'sine') {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = freq; o.type = type;
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.01);
+  g.gain.setValueAtTime(vol, at + Math.max(0.02, len - 0.03)); g.gain.linearRampToValueAtTime(0, at + len);
+  o.connect(g).connect(ctx.destination); o.start(at); o.stop(at + len + 0.02);
+  return o;
+}
+const SOUNDS = {
+  round:  t => { tone(t, 523, 0.15, 0.3); tone(t + 0.18, 784, 0.25, 0.3); },
+  wrap:   t => { tone(t, 784, 0.09, 0.3); tone(t + 0.11, 988, 0.09, 0.3); tone(t + 0.22, 1175, 0.14, 0.3); },
+  tick:   t => tone(t, 880, 0.07, 0.25),
+  now:    t => tone(t, 1320, 0.6, 0.4),
+  window: t => { tone(t, 1047, 0.5, 0.12); tone(t, 1568, 0.5, 0.06); },
+  burst:  t => { for (let r = 0; r < 2; r++) [523, 659, 784, 1047, 1319].forEach((f, i) => tone(t + r * 0.6 + i * 0.09, f, 0.1, 0.22, 'square')); },
+  typed:  t => { tone(t, 988, 0.08, 0.35, 'square'); },
+  took:   t => tone(t, 330, 0.22, 0.3, 'triangle'),
+};
+function clearBooked() { booked.forEach(o => { try { o.stop(); } catch (e) {} }); booked = []; }
+function bookCountdown() {                         // ticks 3, 2, 1 + NOW, booked on the sound card's clock
+  const g = s && s.round && s.kind === 'pay' ? Math.round(s.guess * 10) / 10 : null;
+  if (g === bookedFor) return;
+  clearBooked(); bookedFor = g;
+  if (g === null) return;
+  const now = nowT();
+  for (let k = 3; k >= 1; k--) { const dt = g - k - now; if (dt > 0) { const t = ctx.currentTime + dt; booked.push(tone(t, 880, 0.07, 0.25)); } }
+  const dt = g - now; if (dt > 0) booked.push(tone(ctx.currentTime + dt, 1320, 0.6, 0.4));
+}
+let was = {round: null, wrapAt: null, enter: null, chimeFor: null, typedBeepAt: 0, burst: null};
+function sounds() {
+  if (!s) return;
+  const now = nowT(), t = ctx && ctx.state === 'running' ? ctx.currentTime + 0.03 : null, play = k => t !== null && SOUNDS[k](t);
+  const burst = s.burst ? phase(now) : 'no';       // the alarm: when it starts, and when a new wave starts
+  if (burst === 'burst' && was.burst && was.burst !== 'burst') play('burst');
+  was.burst = burst;
+  if (s.burst) { /* only the alarm: a sound for every TP would be noise */ }
+  else if (was.round === false && s.round) play('round');
+  else if (s.last_enter && was.enter && s.last_enter !== was.enter) play('took');
+  const wrapAt = s.kind === 'pay' ? s.guess : null;
+  if (wrapAt && wrapAt !== was.wrapAt) play('wrap');
+  if (s.kind === 'visit' && s.round && now >= s.lo && now <= s.hi && was.chimeFor !== s.last_enter) { play('window'); was.chimeFor = s.last_enter; }
+  if (!s.burst && s.typed_at && now - s.typed_at < 15 && performance.now() - was.typedBeepAt > 350) { play('typed'); was.typedBeepAt = performance.now(); }
+  if (t !== null) bookCountdown();
+  was.round = s.round; was.wrapAt = wrapAt; was.enter = s.last_enter;
+}
+$('sound').onclick = async (e) => {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'running' && e.currentTarget.classList.contains('on')) {
+    await ctx.suspend(); clearBooked(); bookedFor = undefined;
+    e.currentTarget.className = ''; e.currentTarget.textContent = '🔇 Turn sound on'; return;
+  }
+  await ctx.resume(); bookedFor = undefined;
+  e.currentTarget.className = 'on'; e.currentTarget.textContent = '🔊 Sound on (click to mute)';
+  tone(ctx.currentTime + 0.05, 1320, 0.12, 0.25);
+};
+$('test').onclick = async () => {                   // every sound once, in order, so you know them
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume();
+  let t = ctx.currentTime + 0.1;
+  SOUNDS.round(t); t += 1.0; SOUNDS.wrap(t); t += 0.7;
+  for (let k = 0; k < 3; k++) { SOUNDS.tick(t); t += 0.5; } SOUNDS.now(t); t += 1.3;
+  SOUNDS.window(t); t += 1.1; for (let k = 0; k < 4; k++) { SOUNDS.typed(t); t += 0.35; } t += 0.6; SOUNDS.took(t);
+  t += 0.9; SOUNDS.burst(t);
+};
+
+// ---- replay: his stream next to the page ----
+let vidReady = false;
+function replay() {
+  const r = s && s.replay, v = $('vid');
+  document.body.classList.toggle('replay', !!r);
+  if (!r) return;
+  if (!vidReady) { v.src = r.src; vidReady = true; v.play().catch(() => {}); }
+  const i = r.info || {};
+  $('repcap').textContent = `Replay ${r.name}${r.speed !== 1 ? ' · ' + r.speed + '×' : ''} · his stream as Twitch showed it (≈3 s after his real time)` + (r.done ? ' · finished' : '');
+  v.playbackRate = r.speed;
+  if (r.done) { v.pause(); return; }
+  if (r.pos > 0 && Math.abs(v.currentTime - r.pos) > 0.6) v.currentTime = r.pos;
+  if (v.paused) v.play().catch(() => {});
+}
+$('voice').onclick = () => { const v = $('vid'); v.muted = !v.muted; $('voice').textContent = v.muted ? '🔈 Hear him' : '🔊 Mute him'; };
+
+if (ONLINE) goOnline(); else pull();
+setInterval(async () => { if (!ONLINE) await pull(); sounds(); replay(); }, 250); setInterval(draw, 100);
+</script>
+</body>
+</html>
